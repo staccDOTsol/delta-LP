@@ -2,6 +2,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {keccak256,getAddress} from 'viem';
 import {client} from './preflight.mjs';
+import {renderStackBindings} from './stack-binding-render.mjs';
 
 const version=process.argv.find(x=>x.startsWith('--version='))?.slice(10);
 if(!version||!/^v[4-9][0-9]*$|^v[1-9][0-9]+$/.test(version))throw new Error('Use a replacement --version=v4 or later.');
@@ -85,11 +86,9 @@ if(!factoryCode||factory.toLowerCase()!==manifest.factory.address.toLowerCase()|
 contracts.MemberFactory={address:getAddress(factory),runtimeCodeHash:keccak256(factoryCode)};
 const genesisBlock=String(Object.values(manifest.steps).map(s=>BigInt(s.blockNumber)).reduce((a,b)=>a<b?a:b));
 const deployment={chainId:4663,version,registryFile,genesisBlock,feePolicy:{entryFeeBps:300,exitFeeBps:600,wizardsBps:5000,nftsBps:5000},status:'prototype',contracts,fanout:router,wizardFanout:manifest.dependencies.fanout};
-writeFileSync(new URL('strategy/member-deployment.ts',root),`const deployment = ${JSON.stringify(deployment,null,2)} as const;\nexport default deployment;\n`);
 const neutral=[{symbol:'ETH',address:vault,runtimeCodeHash:contracts.NeutralVault.runtimeCodeHash,block:manifest.steps.NeutralVault.blockNumber,tiers:50}];
-writeFileSync(new URL('strategy/neutral-deployment.ts',root),`import type {Address,Hash} from 'viem';\nexport type NeutralDeployment={symbol:'ETH';address:Address;runtimeCodeHash:Hash;block:string;tiers:number};\nexport const neutralDeployments:readonly NeutralDeployment[]=${JSON.stringify(neutral,null,2)};\n`);
 const nftBinding={adapter:pendingAdapter.address,adapterRuntimeCodeHash:pendingAdapter.runtimeCodeHash,receipt:vault,
   collections:nft.collections.map(({denomination,address})=>({denomination,address}))};
-writeFileSync(new URL('strategy/nft-deployment.ts',root),`import type {Address,Hash} from 'viem';\nexport type NftDeployment={adapter:Address;adapterRuntimeCodeHash:Hash;receipt:Address;collections:readonly {denomination:number;address:Address}[]};\nexport const nftDeployment:NftDeployment|null=${JSON.stringify(nftBinding,null,2)};\n`);
-writeFileSync(new URL('strategy/nft-pins.ts',root),`// Confirmed deployment fingerprints; no signing material.\nexport const nftOwner='${nft.owner}' as const;\nexport const nftPins=${JSON.stringify(nftPins,null,2)} as const;\n`);
+for(const [file,content] of Object.entries(renderStackBindings({deployment,neutral,nftBinding,nftOwner:nft.owner,nftPins})))
+  writeFileSync(new URL(file,root),content);
 console.log(JSON.stringify({version,block:String(blockNumber),controller,vault,router,status:'Local bindings written; rebuild site and worker before activation.'}));

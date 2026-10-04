@@ -58,6 +58,32 @@ calls passed a local Robinhood Anvil fork (24,473,213 gas). The plan hash is
 `0x3ca1748a3fca13ce2e6d4febdef89d9ce53114ae19a56bd8c13bbbc6e4f47c44`.
 No NFT setup call was broadcast.
 
+## Site and worker cutover preview
+
+Run `node evm/scripts/preview-v7-cutover.mjs` from the repository root. It
+checks that the v6 recovery snapshots and `/legacy-v6` route are present,
+matches the deployed v7 core to the unsigned NFT bundle and its fork simulation,
+and renders the proposed four `strategy/*` bindings under
+`artifacts/cutover-v7-preview/`. It uses no RPC, signer or production binding
+write. The preview pins the Fireball Wizard fanout, new controller and vault,
+and the four proposed edition addresses, but is **not publishable on its own**:
+the 100-member registry and NFT setup have not been deployed.
+
+The confirmed `publish-stack-bindings.mjs --version=v7` remains the promotion
+gate. It reads deployed runtime hashes, all 100 registered members, the
+configured and closed empty vault, the permanently configured NFT fanout,
+the paused editions, the Fireball fee routes, and the historical v6 runtime
+pins before replacing active site and keeper bindings. It leaves all
+`strategy/*-v6.ts` snapshots alone. The Fly keeper now derives its private
+state directory from the bound version (`/data/keeper-v7` after promotion)
+and refuses an inherited `/data/keeper-v6` path. Its default is observation
+mode; a site or worker image alone cannot open deposits, sales, or signing.
+
+Keep the v6 vault and editions accessible through `/legacy-v6` throughout
+cutover. Coordinate old entry closure immediately before the verified v7 site
+promotion and new entry opening. Do not close the old contracts while owner
+registration, NFT setup, or the v7 site release is still pending.
+
 For a signer-free first v7 address/gas preview, run from the repository root:
 
 ```sh
