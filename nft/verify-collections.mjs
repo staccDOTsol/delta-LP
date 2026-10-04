@@ -22,7 +22,7 @@ for(const entry of plan.deployments){
  const code=await client.getCode({address:entry.address,blockNumber:block.number});
  if(!code||keccak256(code)!==simulation.runtimeHashes[entry.address.toLowerCase()])throw Error(`${entry.label}: deployed bytecode does not match the tested fork`);
  if(!equalAddress(await read(entry.contract,entry.address,'owner'),plan.owner))throw Error('Owner mismatch');
- if(['DnPendingSeaDropEdition','DnPendingSeaDropEditionV2'].includes(entry.contract)){
+ if(['DnPendingSeaDropEdition','DnPendingSeaDropEditionV2','DnPendingSeaDropEditionV3'].includes(entry.contract)){
   const config=plan.collections.find(c=>equalAddress(c.address,entry.address));
   if(!await read(entry.contract,entry.address,'configured')||!equalAddress(await read(entry.contract,entry.address,'adapter'),plan.adapter)
       ||!equalAddress(await read(entry.contract,entry.address,'receipt'),plan.dependencies.receipt.address)

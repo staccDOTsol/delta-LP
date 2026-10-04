@@ -127,11 +127,11 @@ test('ambiguous send recovery only repeats identical signed bytes, never a new o
   assert.equal(await recover(i,recovery({broadcast:async raw=>{sent.push(raw);return keccak256(raw);}}),1000),'pending');
   assert.deepEqual(sent,['0x1234','0x1234']);
 });
-test('known pending hashes do not resend; nonce conflict and expired unknown hashes stop',async()=>{
+test('known pending hashes do not resend; out-raced and expired unknown hashes are displaced, never resent',async()=>{
   let sent=0;const port=recovery({broadcast:async raw=>{sent++;return keccak256(raw);}});
   assert.equal(await recover(item(),{...port,transactionKnown:async()=>true},1000),'pending');assert.equal(sent,0);
-  await assert.rejects(recover(item(),{...port,nonce:async()=>5},1000),/nonce/);
-  await assert.rejects(recover(item(),port,2001),/expired/);assert.equal(sent,0);
+  const raced=item();assert.equal(await recover(raced,{...port,nonce:async()=>5},1000),'displaced');assert.equal(raced.cost,'0');
+  assert.equal(await recover(item(),port,2001),'displaced');assert.equal(sent,0);
 });
 test('mined receipts determine success or revert and a disappeared receipt halts recovery',async()=>{
   const i=item();assert.equal(await recover(i,recovery({receipt:async()=>({success:false,block:10n,blockHash:hash,cost:75n})}),3000),'reverted');

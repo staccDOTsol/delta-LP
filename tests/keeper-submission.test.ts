@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {keccak256,toHex,type Hex} from 'viem';
@@ -52,15 +52,29 @@ test('a caught-up RPC pipelines all 100 reports with consecutive journaled nonce
     assert.equal(new Journal(f.dir,address,address).state.items.length,100);
   }finally{f.clean();}
 });
-test('a forward nonce jump stops before another signature and remains blocked after restart',async()=>{
+test('a forward nonce jump is recorded as the owner\'s and the batch continues after it',async()=>{
   const f=fixture();try{
     f.setAdvance(2);
-    await assert.rejects(submitPrepared([prepared(1),prepared(2)],f.journal,f.port,1n,10000n,()=>1000),/advanced outside its journal/);
-    assert.deepEqual(f.signed,[4]);assert.equal(f.broadcast.length,1);
-    f.confirm();await recover(f.journal.state.items[0],f.port,1100);f.journal.save();
+    const result=await submitPrepared([prepared(1),prepared(2)],f.journal,f.port,1n,10000n,()=>1000);
+    assert.equal(result.submitted,2);
+    assert.deepEqual(f.signed,[4,6]);assert.equal(f.broadcast.length,2);
     const restarted=new Journal(f.dir,address,address);
-    await assert.rejects(submitPrepared([prepared(2)],restarted,f.port,1n,10000n,()=>1100),/expected 5, observed 6/);
-    assert.deepEqual(f.signed,[4]);
+    assert.deepEqual(restarted.state.foreign,[{from:5,to:6,at:1000}]);
+    f.confirm();for(const item of restarted.state.items)await recover(item,f.port,1100);restarted.save();
+    assert.equal((await submitPrepared([prepared(3)],restarted,f.port,1n,10000n,()=>1100)).submitted,1);
+    assert.deepEqual(f.signed,[4,6,8]);
+    assert.deepEqual(new Journal(f.dir,address,address).state.foreign.map(g=>[g.from,g.to]),[[5,6],[7,8]]);
+  }finally{f.clean();}
+});
+test('a journal written before foreign ranges existed still loads and heals',async()=>{
+  const f=fixture();try{
+    await submitPrepared([prepared(1)],f.journal,f.port,1n,10000n,()=>1000);
+    const saved=JSON.parse(readFileSync(f.journal.path,'utf8'));delete saved.foreign;
+    writeFileSync(f.journal.path,JSON.stringify(saved));
+    const restarted=new Journal(f.dir,address,address);f.confirm();
+    await recover(restarted.state.items[0],f.port,1100);f.setNonce(170);
+    assert.equal((await submitPrepared([prepared(2)],restarted,f.port,1n,10000n,()=>1100)).submitted,1);
+    assert.deepEqual(f.signed,[4,170]);assert.deepEqual(restarted.state.foreign,[{from:5,to:170,at:1100}]);
   }finally{f.clean();}
 });
 test('a lost submission response preserves the same hash and blocks later calls until reconciliation',async()=>{
@@ -85,14 +99,37 @@ test('expiry during balance lookup or signing prevents reservation and broadcast
     }finally{f.clean();}
   }
 });
-test('recovery waits on a lagging nonce, but expiration and unexpected advancement still stop it',async()=>{
+test('recovery waits on a lagging nonce; an expired or out-raced transaction is displaced and its call replanned',async()=>{
   const f=fixture();try{
     const raw='0x1234' as Hex;
     const item={raw,hash:keccak256(raw),nonce:5,expiresAt:2000,maxCost:'10',callId:keccak256('0xab'),status:'prepared' as const};
-    f.journal.reserve(item,10000n);
-    assert.equal(await recover(item,f.port,1000),'pending');assert.equal(f.broadcast.length,0);
-    await assert.rejects(recover(item,f.port,2000),/expired/);
-    f.setNonce(6);await assert.rejects(recover(item,f.port,1000),/nonce changed/);
-    assert.equal(f.broadcast.length,0);
+    f.journal.reserve(item,10000n);const saved=f.journal.state.items[0];
+    assert.equal(await recover(saved,f.port,1000),'pending');assert.equal(f.broadcast.length,0);
+    // The owner's wallet spent nonce 5 first: these signed bytes can never be mined.
+    f.setNonce(6);assert.equal(await recover(saved,f.port,1000),'displaced');
+    assert.equal(f.broadcast.length,0);f.journal.save();
+    const restarted=new Journal(f.dir,address,address);
+    assert.equal(restarted.spent(),0n);assert.equal(restarted.next(),0);
+    assert.equal((await submitPrepared([prepared(1)],restarted,f.port,1n,10000n,()=>1000)).submitted,1);
+    assert.deepEqual(f.signed,[6]);
+  }finally{f.clean();}
+  const g=fixture();try{
+    const raw='0x5678' as Hex;
+    const item={raw,hash:keccak256(raw),nonce:4,expiresAt:2000,maxCost:'10',callId:keccak256('0xcd'),status:'prepared' as const};
+    g.journal.reserve(item,10000n);
+    // Never reached the chain and has expired: the unused nonce is signed again.
+    assert.equal(await recover(g.journal.state.items[0],g.port,2000),'displaced');g.journal.save();
+    assert.equal((await submitPrepared([{...prepared(1),call:{...prepared(1).call,expiresAt:4000}}],g.journal,g.port,1n,10000n,()=>2100)).submitted,1);
+    assert.deepEqual(g.signed,[4]);
+    assert.deepEqual(new Journal(g.dir,address,address).state.items.map(i=>[i.nonce,i.status]),[[4,'displaced'],[4,'prepared']]);
+  }finally{g.clean();}
+});
+test('a transaction the chain knows is never displaced, whatever the nonce says',async()=>{
+  const f=fixture();try{
+    const raw='0x1234' as Hex,hash=keccak256(raw);
+    const item={raw,hash,nonce:5,expiresAt:2000,maxCost:'10',callId:keccak256('0xab'),status:'prepared' as const};
+    f.journal.reserve(item,10000n);f.known.add(hash);f.setNonce(9);
+    assert.equal(await recover(item,f.port,3000),'pending');
+    f.confirm();assert.equal(await recover(item,f.port,3000),'success');
   }finally{f.clean();}
 });

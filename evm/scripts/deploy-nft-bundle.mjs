@@ -15,13 +15,13 @@ const stack=JSON.parse(readFileSync(`evm/deployments/4663-tokenized-${version}.j
 const path=`evm/deployments/4663-nft-${version}.json`,privateDir=`artifacts/nft-deployment-${version}`;
 const art=name=>JSON.parse(readFileSync(`evm/out/${name}.sol/${name}.json`,'utf8'));
 const equal=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
-const editionContract=plan.version===3?'DnPendingSeaDropEditionV2':'DnPendingSeaDropEdition';
+const editionContract=plan.version===4?'DnPendingSeaDropEditionV3':plan.version===3?'DnPendingSeaDropEditionV2':'DnPendingSeaDropEdition';
 if(plan.editionContract&&plan.editionContract!==editionContract)throw Error('Edition ABI version mismatch.');
 const denominations=[1,2,5,10];
 const factory='0x4e59b44847b379578588920cA78FbF26c0B4956C';
 if(await client.getChainId()!==4663||plan.chainId!==4663||plan.status!=='unsigned-paused-deployment'
-  ||![2,3].includes(plan.version)||plan.launchMode!=='pending-contribution'
-  ||stack.status!=='deployed-empty'||!equal(plan.owner,stack.authority)
+  ||![2,3,4].includes(plan.version)||plan.launchMode!=='pending-contribution'
+  ||stack.status!=='deployed-empty'||!equal(plan.owner,stack.owner??stack.authority)
   ||plan.collections.length!==4||plan.deployments.length!==5||plan.calls.length!==30
   ||simulation.status!=='local-fork-simulation-only'||simulation.planHash!==planHash||simulation.receipts.length!==30
   ||!equal(plan.dependencies.receipt.address,stack.steps.NeutralVault.address)

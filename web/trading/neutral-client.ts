@@ -3,6 +3,7 @@ import {z} from 'zod';
 import {chain,USDG} from './client.js';
 import {neutralAbi,exitAbi,allocationAbi} from '../../strategy/neutral-abi.js';
 import {neutralDeployments,type NeutralDeployment} from '../../strategy/neutral-deployment.js';
+import {neutralDeployments as historicalV6NeutralDeployments} from '../../strategy/neutral-deployment-v6.js';
 import {legacyNeutralDeployment} from '../../strategy/legacy-neutral-deployment.js';
 import {readNeutral} from '../../strategy/neutral.js';
 import {receiptMinimum,usdgAmount,exitMinimum} from '../../strategy/neutral-quotes.js';
@@ -17,8 +18,10 @@ function rejected(error:unknown):boolean{for(let n=0;error&&typeof error==='obje
 
 /** User-wallet only. No server signer and no automatic retry of an ambiguous write. */
 export class NeutralClient {
-  constructor(readonly provider:EIP1193Provider,readonly address:Address,readonly deployment:NeutralDeployment){
-    if(![...neutralDeployments,legacyNeutralDeployment].some(d=>d.address===deployment.address&&d.runtimeCodeHash===deployment.runtimeCodeHash))throw new Error('Unknown neutral vault.');
+  constructor(readonly provider:EIP1193Provider,readonly address:Address,readonly deployment:NeutralDeployment,
+    readonly recoveryOnly=false){
+    if(![...neutralDeployments,...historicalV6NeutralDeployments,legacyNeutralDeployment]
+      .some(d=>d.address===deployment.address&&d.runtimeCodeHash===deployment.runtimeCodeHash))throw new Error('Unknown neutral vault.');
   }
   private get key(){return `dlp.neutral.tx.v1.${this.deployment.address.toLowerCase()}.${this.address.toLowerCase()}`;}
   pending(){const raw=localStorage.getItem(this.key);return raw?journalSchema.parse(JSON.parse(raw)):null;}
@@ -97,7 +100,9 @@ export class NeutralClient {
       issued:allocation!==zeroAddress&&await rpc.readContract({address:allocation,abi:allocationAbi,functionName:'settled',blockNumber})};
   }
   private requireCurrent(){
-    if(!neutralDeployments.some(d=>d.address===this.deployment.address))throw new Error('This earlier vault is available for recovery only.');
+    if(this.recoveryOnly||neutralDeployments[0]?.address!==this.deployment.address
+      ||neutralDeployments[0]?.runtimeCodeHash!==this.deployment.runtimeCodeHash)
+      throw new Error('This earlier vault is available for recovery only.');
   }
   async enter(text:string){
     this.requireCurrent();

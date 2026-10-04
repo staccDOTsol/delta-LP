@@ -147,15 +147,23 @@ contract MemberController is ITransferRebalance, Ownable2Step, ReentrancyGuard {
             address(asset).code.length != 0 && address(venue).code.length != 0 && reporter_ != address(0)
                 && keeper_ != address(0)
         );
-        require(
-            block.chainid == 4663 && IFeeFanout(0x1b88A6c6516FD2918905186F21Bb9F5CaA1a15c8).tokenCount() == 8010
-                && IFeeFanout(0x1b88A6c6516FD2918905186F21Bb9F5CaA1a15c8).collection() == 0x7c165Ae6E7BFD939Fee1ACA99Ca5aeDf85c52dD4
-        );
+        require(block.chainid == 4663);
+        _checkFeeDestination();
         usdg = asset;
         lighter = venue;
         reporter = reporter_;
         keeper = keeper_;
         factory = new MemberFactory(asset, venue);
+    }
+
+    /// Existing MemberController and SplitFeeMemberController deployments keep
+    /// their 8010-share identity check. A successor can override this check in
+    /// its constructor without changing their deployed routes or public ABI.
+    function _checkFeeDestination() internal view virtual {
+        require(
+            IFeeFanout(0x1b88A6c6516FD2918905186F21Bb9F5CaA1a15c8).tokenCount() == 8010
+                && IFeeFanout(0x1b88A6c6516FD2918905186F21Bb9F5CaA1a15c8).collection() == 0x7c165Ae6E7BFD939Fee1ACA99Ca5aeDf85c52dD4
+        );
     }
 
     function createMember(

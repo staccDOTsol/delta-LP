@@ -13,4 +13,5 @@ import './strategies.css';
 
 const oilPage=location.pathname === '/oil' || location.hash.startsWith('#verify=') || new URLSearchParams(location.search).has('ref');
 const MemberOperator=React.lazy(()=>import('./MemberOperator.js').then(module=>({default:module.MemberOperator})));
-createRoot(document.getElementById('root')!).render(<React.StrictMode>{location.pathname==='/operator'?<React.Suspense fallback={<p>Loading account setup…</p>}><MemberOperator/></React.Suspense>:oilPage ? <Waitlist/> : <Strategies/>}</React.StrictMode>);
+const LegacyV6Page=React.lazy(()=>import('./LegacyV6Page.js').then(module=>({default:module.LegacyV6Page})));
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{location.pathname==='/operator'?<React.Suspense fallback={<p>Loading account setup…</p>}><MemberOperator/></React.Suspense>:location.pathname==='/legacy-v6'?<React.Suspense fallback={<p>Loading historical recovery…</p>}><LegacyV6Page/></React.Suspense>:oilPage ? <Waitlist/> : <Strategies/>}</React.StrictMode>);

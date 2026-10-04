@@ -3,18 +3,24 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createPublicClient,http,encodeDeployData,encodeFunctionData,getCreate2Address,keccak256,toHex,concat,parseAbi} from 'viem';
 const studio=process.argv.includes('--studio');
-const editionContract=studio?'DnPendingSeaDropEditionV2':'DnPendingSeaDropEdition';
+const fireball=process.argv.includes('--fireball');
+if(fireball&&!studio)throw Error('Fireball editions require the Studio V3 route: pass --studio --fireball.');
+const editionContract=fireball?'DnPendingSeaDropEditionV3':studio?'DnPendingSeaDropEditionV2':'DnPendingSeaDropEdition';
 const planDir=process.argv.find(x=>x.startsWith('--plan-dir='))?.slice(11)||'artifacts/nft-deployment';
-const owner='0x26E8134eCC3af5cCE32f34B03E7BD2f318B25158';
 const factory='0x4e59b44847b379578588920cA78FbF26c0B4956C';
-const houseFees='0xBfac70063f04e116F5a509cC746BEeb2F053467D';
 const targetPath=process.argv.find(x=>x.startsWith('--target='))?.slice(9);
 const version=process.argv.find(x=>x.startsWith('--version='))?.slice(10);
 if(!targetPath&&!version)throw Error('Supply --target=path or --version=v4 for the verified replacement stack. Legacy v3 cannot satisfy the new 3%/6% policy.');
 if(targetPath&&version)throw Error('Use only one target source');
 if(version&&(!/^v[1-9][0-9]*$/.test(version)||Number(version.slice(1))<4))throw Error('Replacement version must be v4 or later');
+if(fireball&&(!version||Number(version.slice(1))<7))throw Error('Fireball requires a fresh tokenized --version=v7 or later.');
 const source=JSON.parse(readFileSync(targetPath||`evm/deployments/4663-tokenized-${version}.json`,'utf8'));
-if(version&&source.controllerName!=='SplitFeeMemberController')throw Error('Manifest must identify SplitFeeMemberController');
+if(version&&source.controllerName!==(fireball?'SplitFeeMemberControllerFireball':'SplitFeeMemberController'))throw Error('Manifest controller version mismatch');
+if(fireball&&source.dependencies?.fanout?.toLowerCase()!=='0x0a87da84277232720e0908cc7470e3a7f925748f')throw Error('Fireball fanout mismatch');
+const owner=fireball?source.owner:'0x26E8134eCC3af5cCE32f34B03E7BD2f318B25158';
+const houseFees=fireball?source.steps?.HouseFeeRouterFireball?.address:'0xBfac70063f04e116F5a509cC746BEeb2F053467D';
+if(!owner||!houseFees)throw Error('Fireball owner or primary house router missing');
+if(fireball&&owner.toLowerCase()!=='0x26e8134ecc3af5cce32f34b03e7bd2f318b25158')throw Error('Unexpected Fireball NFT owner');
 const target=targetPath?source:{chainId:source.chainId,receipt:source.steps.NeutralVault,weightedFanout:source.steps.WeightedNftFeeFanout};
 if(target.chainId!==4663||!target.receipt?.address||!target.receipt?.runtimeCodeHash||!target.weightedFanout?.address||!target.weightedFanout?.runtimeCodeHash)throw Error('Target requires chainId, receipt and weightedFanout addresses/code hashes');
 const receipt=target.receipt.address;
@@ -75,7 +81,7 @@ for(const edition of assets){
  collections.push({...edition,address});
 }
 configure('WeightedNftFeeFanout',target.weightedFanout.address,'configure',[collections.map(x=>x.address)]);
-const bundle={version:studio?3:2,editionContract,launchMode:'pending-contribution',status:'unsigned-paused-deployment',chainId:4663,owner,observedAt:new Date(Number(block.timestamp)*1000).toISOString(),block:String(block.number),receiptSupply:String(supply),entriesOpen:open,adapter,collections,dependencies:pinned,deployments,calls,
+const bundle={version:fireball?4:studio?3:2,editionContract,launchMode:'pending-contribution',status:'unsigned-paused-deployment',chainId:4663,owner,observedAt:new Date(Number(block.timestamp)*1000).toISOString(),block:String(block.number),receiptSupply:String(supply),entriesOpen:open,adapter,collections,dependencies:pinned,deployments,calls,
  openingRequirements:['Explicit pending-USDG contribution display, fixed NFT-account withdrawal and later actual-receipt claims. No seed receipt inventory is required.','Fresh bounded ETH/USDG swap quotes and exact ETH prices, sale schedule, and per-wallet mint limit.','Canonical single-writer transaction submission; do not compete with the keeper EOA.','Verified deployed source/configuration and OpenSea indexing/compatibility check.'],
  explicitlyExcluded:['No USDG/ETH capital funding, swap, trade, approval, deposit, mint or unpause transaction is included.']};
 mkdirSync(planDir,{recursive:true});

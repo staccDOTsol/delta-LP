@@ -62,6 +62,7 @@ export async function executor(keyFile:string,stateDirectory:string,maximumGasWe
     for(const item of unresolved){
       const state=await recover(item,port,Date.now());journal.save();
       if(state==='reverted')throw new Error(`Keeper transaction reverted: ${item.hash}. Inspect before restarting.`);
+      if(state==='displaced')console.log(`Keeper transaction ${item.hash} (nonce ${item.nonce}) was displaced; planning it again.`);
     }
     return journal.state.items.some(i=>i.status==='prepared');
   }

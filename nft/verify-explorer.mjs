@@ -16,7 +16,7 @@ if(manifest.chainId!==4663||manifest.status!=='deployed-paused'||manifest.planHa
 const path=`evm/deployments/4663-nft-${version}-etherscan.json`;
 const record=existsSync(path)?JSON.parse(readFileSync(path)):{};
 for(const entry of manifest.deployments){
- if(!entry.transactionHash||!entry.runtimeCodeHash||!['DnPendingAdapter','DnPendingSeaDropEdition','DnPendingSeaDropEditionV2'].includes(entry.contract))throw Error('Incomplete deployment proof');
+ if(!entry.transactionHash||!entry.runtimeCodeHash||!['DnPendingAdapter','DnPendingSeaDropEdition','DnPendingSeaDropEditionV2','DnPendingSeaDropEditionV3'].includes(entry.contract))throw Error('Incomplete deployment proof');
  const old=record[entry.label];
  if(old&&old.address.toLowerCase()!==entry.address.toLowerCase())throw Error('Verification address changed');
  if(old?.status==='verified'){console.log(`${entry.label}: explorer verified`);continue;}

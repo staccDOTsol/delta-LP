@@ -9,12 +9,19 @@ if(!version||!/^v[1-9][0-9]*$/.test(version))throw new Error('An explicit --vers
 const broadcast=process.argv.includes('--broadcast');
 const manifest=JSON.parse(readFileSync(new URL(`../deployments/4663-tokenized-${version}.json`,import.meta.url),'utf8'));
 const controllerName=manifest.controllerName??'MemberController';
+// Fireball v7 permits an isolated EOA to deploy the empty stack, but the
+// controller's owner (not that deployer) must register members and configure
+// the vault. Historical manifests use one signer for both roles.
+const registryOwner=controllerName==='SplitFeeMemberControllerFireball'?manifest.owner:manifest.authority;
+if(!registryOwner||controllerName==='SplitFeeMemberControllerFireball'
+  && (Number(version.slice(1))<7||registryOwner.toLowerCase()!=='0x26e8134ecc3af5cce32f34b03e7bd2f318b25158'))
+  throw new Error('Registry owner identity mismatch.');
 const controller=manifest.steps[controllerName].address,vault=manifest.steps.NeutralVault.address;
 const path=new URL(`../deployments/4663-neutral-${version}-registry.json`,import.meta.url);
 const privateDir=new URL(`../../artifacts/neutral-registry-${version}/`,import.meta.url);
 const signer=loadSigner();
 const record=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):{chainId:4663,controller,vault,symbol:'ETH',tiers:50,calls:{},members:[]};
-if(record.controller!==controller||record.vault!==vault||manifest.authority.toLowerCase()!==signer.address.toLowerCase()||await client.getChainId()!==4663)throw new Error('Registry identity mismatch.');
+if(record.controller!==controller||record.vault!==vault||registryOwner.toLowerCase()!==signer.address.toLowerCase()||await client.getChainId()!==4663)throw new Error('Registry identity mismatch.');
 const chain=defineChain({id:4663,name:'Robinhood Chain',nativeCurrency:{name:'ETH',symbol:'ETH',decimals:18},rpcUrls:{default:{http:[rpc]}}});
 const wallet=createWalletClient({account:signer,chain,transport:http(rpc)});
 const artifacts=Object.fromEntries(['MemberController','NeutralVault'].map(name=>{const artifactName=name==='MemberController'?controllerName:name;return [name,JSON.parse(readFileSync(new URL(`../out/${artifactName}.sol/${artifactName}.json`,import.meta.url),'utf8'))];}));

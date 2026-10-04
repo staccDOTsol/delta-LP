@@ -46,6 +46,7 @@ const deployment = {
       "runtimeCodeHash": "0xc9a5f6e041ac12db45c69f7093277f0e6057a2c17c5d3fee00d744644b07b9f4"
     }
   },
-  "fanout": "0x28E833384b720Ad0A428935cAe8d5b49fa62A1c0"
+  "fanout": "0x28E833384b720Ad0A428935cAe8d5b49fa62A1c0",
+  "wizardFanout": "0x1b88A6c6516FD2918905186F21Bb9F5CaA1a15c8"
 } as const;
 export default deployment;

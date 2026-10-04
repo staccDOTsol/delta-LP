@@ -7,24 +7,30 @@ import {client,rpc,loadSigner,stringify} from './preflight.mjs';
 const broadcast=process.argv.includes('--broadcast');
 const version=process.argv.find(arg=>arg.startsWith('--version='))?.slice(10)??'v1';
 const splitFees=process.argv.includes('--split-fees');
+const fireball=process.argv.includes('--fireball');
+if(fireball&&(!splitFees||!/^v[7-9]$|^v[1-9][0-9]+$/.test(version)))throw new Error('Fireball requires --split-fees and a fresh --version=v7 or later.');
 if(splitFees&&['v1','v2','v3'].includes(version))throw new Error('The replacement fee stack requires a new version (v4 or later).');
-const controllerName=splitFees?'SplitFeeMemberController':'MemberController';
+const controllerName=fireball?'SplitFeeMemberControllerFireball':splitFees?'SplitFeeMemberController':'MemberController';
+const routerName=fireball?'SplitHouseFeeRouterFireball':splitFees?'SplitHouseFeeRouter':'HouseFeeRouter';
 if(!/^v[1-9][0-9]*$/.test(version))throw new Error('Use --version=vN for an immutable deployment version.');
 const path=new URL(`../deployments/4663-tokenized-${version}.json`,import.meta.url);
 const journalDir=new URL(version==='v1'?'../../artifacts/member-deployment/':`../../artifacts/member-deployment-${version}/`,import.meta.url);
 const operator=process.argv.find(arg=>arg.startsWith('--operator='))?.slice(11);
 if(!broadcast&&!operator)throw new Error('Simulation requires --operator=0x…; it never reads a signing key.');
 const account=broadcast?loadSigner():{address:getAddress(operator)};
+const owner=fireball?getAddress(process.argv.find(arg=>arg.startsWith('--owner='))?.slice(8)??'0x26E8134eCC3af5cCE32f34B03E7BD2f318B25158'):account.address;
+if(fireball&&owner.toLowerCase()!=='0x26e8134ecc3af5cce32f34b03e7bd2f318b25158')throw new Error('Fireball owner, reporter, keeper and NFT initializer must be the reviewed 0x26E8 authority.');
 const chain=defineChain({id:4663,name:'Robinhood Chain',nativeCurrency:{name:'Ether',symbol:'ETH',decimals:18},rpcUrls:{default:{http:[rpc]}}});
 const wallet=broadcast?createWalletClient({account,chain,transport:http(rpc)}):undefined;
 const dependencies={usdg:'0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168',lighter:'0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d',
-  poolManager:'0x8366a39CC670B4001A1121B8F6A443A643e40951',fanout:'0x1b88A6c6516FD2918905186F21Bb9F5CaA1a15c8',
+  poolManager:'0x8366a39CC670B4001A1121B8F6A443A643e40951',fanout:fireball?'0x0a87Da84277232720e0908CC7470e3A7f925748f':'0x1b88A6c6516FD2918905186F21Bb9F5CaA1a15c8',
   create2:'0x4e59b44847b379578588920cA78FbF26c0B4956C'};
 const maxTotalFee=1_000_000_000_000_000n; // 0.001 ETH maximum across this deployment journal
-const manifest=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):{chainId:4663,authority:account.address,
+const manifest=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):{chainId:4663,authority:account.address,owner,
   version,controllerName,feePolicy:splitFees?{entryFeeBps:300,exitFeeBps:600,wizardsBps:5000,nftsBps:5000}:{entryFeeBps:200,exitFeeBps:400,wizardsBps:10000,nftsBps:0},status:'preparing-empty-contracts',dependencies,steps:{},depositsEnabled:false,liveTrading:false};
 if(manifest.chainId!==4663||manifest.authority.toLowerCase()!==account.address.toLowerCase())throw new Error('Deployment journal identity mismatch.');
 if((manifest.controllerName??'MemberController')!==controllerName)throw new Error('Deployment fee version does not match its journal.');
+if(fireball&&(manifest.owner?.toLowerCase()!==owner.toLowerCase()||manifest.dependencies?.fanout?.toLowerCase()!==dependencies.fanout.toLowerCase()))throw new Error('Fireball owner or fanout changed after journal creation.');
 if(await client.getChainId()!==4663)throw new Error('Unexpected chain.');
 for(const [name,address] of Object.entries(dependencies))if(!(await client.getCode({address})))throw new Error(`Missing dependency: ${name}`);
 const art=name=>JSON.parse(readFileSync(new URL(`../out/${name==='NeutralEscrowFactory'?'NeutralEscrows':name}.sol/${name}.json`,import.meta.url),'utf8'));
@@ -99,21 +105,26 @@ async function deploy(name,args,create2=false){
 
 let router;
 if(splitFees){
-  const nftFanout=await deploy('WeightedNftFeeFanout',[account.address]);
+  const nftFanout=await deploy('WeightedNftFeeFanout',[fireball?owner:account.address]);
   if(!broadcast){console.log('NFT distributor simulation passed. No key read or transaction sent.');process.exit(0);}
-  router=await deploy('SplitHouseFeeRouter',[nftFanout]);
+  router=await deploy(routerName,fireball?[dependencies.fanout,nftFanout]:[nftFanout]);
   manifest.nftFanout=nftFanout;
 }
-const controller=await deploy(controllerName,[dependencies.usdg,dependencies.lighter,account.address,account.address,account.address,...(splitFees?[router]:[])]);
+const controller=await deploy(controllerName,[dependencies.usdg,dependencies.lighter,owner,owner,owner,...(splitFees?[router]:[])]);
 if(!broadcast){console.log('Simulation complete. Subsequent dependencies are estimated after controller deployment; no transactions sent.');process.exit(0);}
 if(await read(controller,controllerName,'ENTRY_FEE_BPS')!==BigInt(manifest.feePolicy?.entryFeeBps??200)||await read(controller,controllerName,'EXIT_FEE_BPS')!==BigInt(manifest.feePolicy?.exitFeeBps??400))throw new Error('Deployed fee rates mismatch.');
-for(const role of ['owner','reporter','keeper'])if((await read(controller,controllerName,role)).toLowerCase()!==account.address.toLowerCase())throw new Error(`${role} mismatch.`);
+for(const role of ['owner','reporter','keeper'])if((await read(controller,controllerName,role)).toLowerCase()!==owner.toLowerCase())throw new Error(`${role} mismatch.`);
 const factory=await read(controller,controllerName,'factory');
 if((await read(factory,'MemberFactory','controller')).toLowerCase()!==controller.toLowerCase())throw new Error('Factory controller mismatch.');
 manifest.factory={address:factory,runtimeCodeHash:keccak256(await client.getCode({address:factory}))};save();
-router??=await deploy('HouseFeeRouter',[]);
-if((await read(router,splitFees?'SplitHouseFeeRouter':'HouseFeeRouter','FANOUT')).toLowerCase()!==dependencies.fanout.toLowerCase())throw new Error('Fanout mismatch.');
+router??=await deploy(routerName,fireball?[dependencies.fanout]:[]);
+if((await read(router,routerName,'FANOUT')).toLowerCase()!==dependencies.fanout.toLowerCase())throw new Error('Fanout mismatch.');
 if(splitFees&&(await read(controller,controllerName,'feeRouter')).toLowerCase()!==router.toLowerCase())throw new Error('Controller split router mismatch.');
+if(fireball){
+  const primary=await deploy('HouseFeeRouterFireball',[dependencies.fanout]);
+  if((await read(primary,'HouseFeeRouterFireball','FANOUT')).toLowerCase()!==dependencies.fanout.toLowerCase())throw new Error('NFT primary route mismatch.');
+  manifest.primaryHouseRouter=primary;save();
+}
 const hook=await deploy('MemberV4Hook',[dependencies.poolManager,controller],true);
 if((await read(hook,'MemberV4Hook','controller')).toLowerCase()!==controller.toLowerCase()||(await read(hook,'MemberV4Hook','manager')).toLowerCase()!==dependencies.poolManager.toLowerCase())throw new Error('Hook wiring mismatch.');
 if(process.argv.includes('--neutral')){

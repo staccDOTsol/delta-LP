@@ -1,10 +1,13 @@
 import {createPublicClient,http,keccak256,parseAbi,zeroAddress,type Address} from 'viem';
 import deployment from './member-deployment.js';
+import historicalV6Member from './member-deployment-v6.js';
 import {legacyNeutralDeployment} from './legacy-neutral-deployment.js';
 import {neutralAbi,allocationAbi} from './neutral-abi.js';
 import {neutralDeployments,type NeutralDeployment} from './neutral-deployment.js';
 import {rpcEndpoint} from './rpc-config.js';
 import {nftDeployment} from './nft-deployment.js';
+import {nftDeployment as historicalV6Nft} from './nft-deployment-v6.js';
+import {neutralDeployments as historicalV6NeutralDeployments} from './neutral-deployment-v6.js';
 
 export type NeutralState={symbol:string;address:Address;block:string;observedAt:string;tiers:number;
   entryFeeBps:number;exitFeeBps:number;
@@ -19,8 +22,9 @@ const batchAbi=parseAbi(['function currentBatch() view returns(address)','functi
 // (NftContributionBatch.queue checks contributions + vault.pendingAssets) but only
 // reaches vault.pendingAssets once queued, so it is read separately while collecting.
 async function readNftContributions(vault:Address,rpc:typeof publicRpc,blockNumber:bigint):Promise<bigint>{
-  if(!nftDeployment||nftDeployment.receipt.toLowerCase()!==vault.toLowerCase())return 0n;
-  const batch=await rpc.readContract({address:nftDeployment.adapter,abi:batchAbi,functionName:'currentBatch',blockNumber}).catch(()=>zeroAddress);
+  const selected=[nftDeployment,historicalV6Nft].find(item=>item?.receipt.toLowerCase()===vault.toLowerCase());
+  if(!selected)return 0n;
+  const batch=await rpc.readContract({address:selected.adapter,abi:batchAbi,functionName:'currentBatch',blockNumber}).catch(()=>zeroAddress);
   if(batch===zeroAddress)return 0n;
   const [collecting,total]=await Promise.all([
     rpc.readContract({address:batch,abi:batchAbi,functionName:'collecting',blockNumber}),
@@ -31,8 +35,11 @@ async function readNftContributions(vault:Address,rpc:typeof publicRpc,blockNumb
 const feeAbi=parseAbi(['function ENTRY_FEE_BPS() view returns(uint256)','function EXIT_FEE_BPS() view returns(uint256)']);
 export async function readNeutral(d:NeutralDeployment,rpc=publicRpc):Promise<NeutralState>{
   const legacy=d.address.toLowerCase()===legacyNeutralDeployment.address.toLowerCase();
-  const expectedController=legacy?legacyNeutralDeployment.controller:deployment.contracts.MemberController.address;
-  const fees=legacy?legacyNeutralDeployment:deployment.feePolicy;
+  const historicalV6=historicalV6NeutralDeployments.some(item=>item.address.toLowerCase()===d.address.toLowerCase()
+    && item.runtimeCodeHash===d.runtimeCodeHash);
+  const expectedController=legacy?legacyNeutralDeployment.controller:historicalV6
+    ?historicalV6Member.contracts.MemberController.address:deployment.contracts.MemberController.address;
+  const fees=legacy?legacyNeutralDeployment:historicalV6?historicalV6Member.feePolicy:deployment.feePolicy;
   if(legacy&&d.runtimeCodeHash!==legacyNeutralDeployment.runtimeCodeHash)throw new Error('Legacy vault identity mismatch.');
   if(await rpc.getChainId()!==4663)throw new Error('Wrong chain.');
   const block=await rpc.getBlock({blockTag:'latest'});

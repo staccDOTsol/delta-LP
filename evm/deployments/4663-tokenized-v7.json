@@ -1,0 +1,164 @@
+{
+  "chainId": 4663,
+  "authority": "0x3CacEA9579D61e6BE8C4c75C0537564761A6f8ea",
+  "owner": "0x26E8134eCC3af5cCE32f34B03E7BD2f318B25158",
+  "version": "v7",
+  "controllerName": "SplitFeeMemberControllerFireball",
+  "feePolicy": {
+    "entryFeeBps": 300,
+    "exitFeeBps": 600,
+    "wizardsBps": 5000,
+    "nftsBps": 5000
+  },
+  "status": "deployed-empty",
+  "dependencies": {
+    "usdg": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+    "lighter": "0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d",
+    "poolManager": "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+    "fanout": "0x0a87Da84277232720e0908CC7470e3A7f925748f",
+    "create2": "0x4e59b44847b379578588920cA78FbF26c0B4956C"
+  },
+  "steps": {
+    "WeightedNftFeeFanout": {
+      "status": "deployed",
+      "address": "0x377a091060d8d210887C39B67498E4Db84C466fC",
+      "nonce": 128,
+      "transactionHash": "0x4122661cac889656f7c0e162c8d8f01519e211ea39c2cdb5e292feef0cc8ee36",
+      "creationCodeHash": "0x5ff3ed35e2ed103ee264188b386762757cba40e52c87559cb6f86ceffeac3e8f",
+      "constructorArgs": [
+        "0x26E8134eCC3af5cCE32f34B03E7BD2f318B25158"
+      ],
+      "gasLimit": "1121356",
+      "maxGasCostWei": "28274991540000",
+      "blockNumber": "80070845",
+      "runtimeCodeHash": "0x32033799123487bd165178898a45ce0380ae907cda19a2a44c6047f67d26faa9",
+      "actualGasCostWei": "18515411520000",
+      "gasUsed": "924384"
+    },
+    "SplitHouseFeeRouterFireball": {
+      "status": "deployed",
+      "address": "0x8833b14a54fE2Ab30028F35C0cBad114b4bCac1d",
+      "nonce": 129,
+      "transactionHash": "0xfc12fffff9f3445d589a1db747fbf2a18d3b15ab85c8c0ce511def1a6d38ff23",
+      "creationCodeHash": "0xdd8c0c5ee9c8c41d9298edb51cbc8e96e9391a8aa805edf3c35591a42f143824",
+      "constructorArgs": [
+        "0x0a87Da84277232720e0908CC7470e3A7f925748f",
+        "0x377a091060d8d210887C39B67498E4Db84C466fC"
+      ],
+      "gasLimit": "1426280",
+      "maxGasCostWei": "35699788400000",
+      "blockNumber": "80071094",
+      "runtimeCodeHash": "0x7cb34540cdb68c83c13f5d3baffdc0d82c76a253a6577302c69e23ed9c1d1d37",
+      "actualGasCostWei": "23835554064000",
+      "gasUsed": "1175787"
+    },
+    "SplitFeeMemberControllerFireball": {
+      "status": "deployed",
+      "address": "0xf09232aeE5C1dAaE27b966F4f5AefEB86662f1eC",
+      "nonce": 130,
+      "transactionHash": "0x64b4a0a36a7476ae59ff3a8f39cf0b34ca5495be8b70dc91b777d712054a39e1",
+      "creationCodeHash": "0x82171efc994ec47e243e2938c717282029fcf7bfebce8a14b32becbfc0efa4de",
+      "constructorArgs": [
+        "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+        "0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d",
+        "0x26E8134eCC3af5cCE32f34B03E7BD2f318B25158",
+        "0x26E8134eCC3af5cCE32f34B03E7BD2f318B25158",
+        "0x26E8134eCC3af5cCE32f34B03E7BD2f318B25158",
+        "0x8833b14a54fE2Ab30028F35C0cBad114b4bCac1d"
+      ],
+      "gasLimit": "8270223",
+      "maxGasCostWei": "207479219512500",
+      "blockNumber": "80071254",
+      "runtimeCodeHash": "0x70e077e548d149a8fa5aa92e9d77f47d1cb96c2bd1a8907916b9f72ac05c7256",
+      "actualGasCostWei": "136560794714000",
+      "gasUsed": "6827357"
+    },
+    "HouseFeeRouterFireball": {
+      "status": "deployed",
+      "address": "0x8f1C87B49B26Ca664B9ED22201d929748281200a",
+      "nonce": 131,
+      "transactionHash": "0xeafbe726c45e5287d3eab023d0abb07214de1c4dfa74460e4ff40762fafb22d7",
+      "creationCodeHash": "0x328354fcc16ef4ae0c979636bdc16ac847f1b31393dc6ff815f916265ef3f530",
+      "constructorArgs": [
+        "0x0a87Da84277232720e0908CC7470e3A7f925748f"
+      ],
+      "gasLimit": "830340",
+      "maxGasCostWei": "20802092850000",
+      "blockNumber": "80071501",
+      "runtimeCodeHash": "0xe63c13eee0362a917d6f01c13f6a2fa40b8d3db1c1675986cae2f0615a8d3bfe",
+      "actualGasCostWei": "13785857448000",
+      "gasUsed": "683958"
+    },
+    "MemberV4Hook": {
+      "status": "deployed",
+      "address": "0x8fA7755EC8c65954c24Fdf8AeB4C4bB568FCa540",
+      "nonce": 132,
+      "transactionHash": "0x41e7c81bd199604c4da3843d94144f58510192efdbb5af5613efebcabfc01f96",
+      "creationCodeHash": "0x85cac4278ac8259b656cc71f280848c65125ad4cda2bf77540affea15df8f022",
+      "constructorArgs": [
+        "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+        "0xf09232aeE5C1dAaE27b966F4f5AefEB86662f1eC"
+      ],
+      "salt": "0x00000000000000000000000000000000000000000000000000000000000019c4",
+      "gasLimit": "1220569",
+      "maxGasCostWei": "30517276422500",
+      "blockNumber": "80071685",
+      "runtimeCodeHash": "0x0b9e121a3637797af90b6b4c3b91a3e645de638566dd1799a47354b1b9a4705e",
+      "actualGasCostWei": "20067693048000",
+      "gasUsed": "997202"
+    },
+    "NeutralEscrowFactory": {
+      "status": "deployed",
+      "address": "0x4e70bfAd5e99c84ecBA253C99C0806d4aBFCBE6a",
+      "nonce": 133,
+      "transactionHash": "0x8c0157aaea6b3ed011b9797247dba95d7db813a04ed706ae2e9102b2b55004d9",
+      "creationCodeHash": "0x3e4491c7f9224a145e3b660341deaedcac747d70cb7fca2dbd68161ccb20980d",
+      "constructorArgs": [
+        "0xf09232aeE5C1dAaE27b966F4f5AefEB86662f1eC"
+      ],
+      "gasLimit": "2905664",
+      "maxGasCostWei": "72903109760000",
+      "blockNumber": "80071863",
+      "runtimeCodeHash": "0x34978faf54c006d985d5d31f6a65ff4342d6063eafdabcaed11c70529e948108",
+      "actualGasCostWei": "48422263676000",
+      "gasUsed": "2397854"
+    },
+    "NeutralVault": {
+      "status": "deployed",
+      "address": "0x81A7cfEA747f2243ef815EF6a0C38D8926695286",
+      "nonce": 134,
+      "transactionHash": "0x85cf393897d0d64fc7cc2c37a81acaba764ff661add4c04dec8bb96e16af5a88",
+      "creationCodeHash": "0xc2c1cd3aadae2887198a149ebb6021b737a363e4201148bf4a6c40d1381e0bbd",
+      "constructorArgs": [
+        "0xf09232aeE5C1dAaE27b966F4f5AefEB86662f1eC",
+        "0x8fA7755EC8c65954c24Fdf8AeB4C4bB568FCa540",
+        "0x4e70bfAd5e99c84ecBA253C99C0806d4aBFCBE6a",
+        "0xaaaebeba3810b1e6b70781f14b2d72c1cb89c0b2b320c43bb67ff79f562f5ff4",
+        50,
+        "2000000000"
+      ],
+      "gasLimit": "6550094",
+      "maxGasCostWei": "163997978525000",
+      "blockNumber": "80072012",
+      "runtimeCodeHash": "0x359a08ae4199b5dae4543cee66604f5c0dc22a76aa7bda1033a9de14748c45c1",
+      "actualGasCostWei": "108700857234000",
+      "gasUsed": "5406389"
+    }
+  },
+  "depositsEnabled": false,
+  "liveTrading": false,
+  "nftFanout": "0x377a091060d8d210887C39B67498E4Db84C466fC",
+  "factory": {
+    "address": "0x816aA9325AF116E090B23d4C2C886541bFD2318b",
+    "runtimeCodeHash": "0x8e815d36bcb21bcdbef2aeeae483fff2c42ca64d186ea77698750bcd02351896"
+  },
+  "primaryHouseRouter": "0x8f1C87B49B26Ca664B9ED22201d929748281200a",
+  "neutral": {
+    "symbol": "ETH",
+    "tiers": 50,
+    "minimumBatchAssets": "2000000000",
+    "address": "0x81A7cfEA747f2243ef815EF6a0C38D8926695286"
+  },
+  "verifiedAt": "2026-10-04T16:19:19.394Z",
+  "totalGasCostETH": "0.000369888431704"
+}
