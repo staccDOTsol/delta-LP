@@ -36,7 +36,7 @@ contract DnPendingAdapterForkTest is Test {
         vm.createSelectFork("robinhood");
         adapter = new DnPendingAdapter(address(this), VAULT, address(VAULT).codehash);
         nft = _edition(1);
-        adapter.setQuote(2000e6, 1 ether, uint48(block.timestamp + 10 minutes));
+        adapter.setQuote(1e6, 1 ether, uint48(block.timestamp + 10 minutes));
         adapter.setPaused(false);
         nft.setPaused(false);
         vm.deal(ALICE, 100 ether);
@@ -48,7 +48,7 @@ contract DnPendingAdapterForkTest is Test {
         e.setBaseURI("https://example.com/metadata/");
         e.setContractURI("https://example.com/collection.json");
         e.updatePublicDrop(address(SEA), PublicDrop(PRICE, uint48(block.timestamp - 1), uint48(block.timestamp + 1 days), 10000, 1000, true));
-        e.setFundingQuote(2000e6, uint48(block.timestamp + 10 minutes));
+        e.setFundingQuote(1e6, uint48(block.timestamp + 10 minutes));
         adapter.setEdition(address(e), true);
     }
 
@@ -71,7 +71,7 @@ contract DnPendingAdapterForkTest is Test {
             assertEq(IPendingTokenbound(account).owner(), ALICE);
             assertEq(adapter.batchOf(account), address(batch));
             uint256 cash = batch.contributions(account);
-            assertGe(cash, uint256(PRICE) * 89 / 100 * 2000e6 / 1 ether);
+            assertGe(cash, uint256(PRICE) * 89 / 100 * 1e6 / 1 ether);
             assertEq(adapter.contributedAssets(account), cash);
             credited += cash;
             assertEq(VAULT.balanceOf(account), 0);
@@ -190,7 +190,7 @@ contract DnPendingAdapterForkTest is Test {
 
     function testFiniteNativeBudgetLimitsTotalSales() public {
         uint256 contribution = uint256(PRICE) * 89 / 100;
-        adapter.setQuote(2000e6, contribution, uint48(block.timestamp + 10 minutes));
+        adapter.setQuote(1e6, contribution, uint48(block.timestamp + 10 minutes));
         _mint(nft, 1);
         assertEq(adapter.remainingNative(), 0);
         assertFalse(adapter.ready());
