@@ -36,7 +36,7 @@ contract DnInventoryAdapterForkTest is Test {
             PublicDrop(PRICE, uint48(block.timestamp - 1), uint48(block.timestamp + 1 days), 10000, 1000, true)
         );
         adapter.setEdition(address(nft), true);
-        adapter.setQuote(2000e6, 2e18, 1 ether, uint48(block.timestamp + 10 minutes));
+        adapter.setQuote(1e6, 2e18, 1 ether, uint48(block.timestamp + 10 minutes));
         adapter.setPaused(false);
         vm.deal(ALICE, 10 ether);
     }
@@ -46,7 +46,7 @@ contract DnInventoryAdapterForkTest is Test {
         // are synthetic, explicitly separate from the unseeded readiness test.
         deal(address(VAULT), address(adapter), 1000 ether, true);
         vm.mockCall(address(VAULT), abi.encodeCall(VAULT.portfolio, ()), abi.encode(2000e6, int256(0), 50000e6));
-        nft.setExecutionQuote(900e18, uint48(block.timestamp + 10 minutes));
+        nft.setExecutionQuote(1e18, uint48(block.timestamp + 10 minutes));
         nft.setPaused(false);
     }
 
@@ -158,13 +158,13 @@ contract DnInventoryAdapterForkTest is Test {
 
     function testAggregateNativeCapAndQuoteNavCap() public {
         _inventory();
-        adapter.setQuote(2000e6, 2e18, uint256(PRICE) * 89 / 100, uint48(block.timestamp + 1 minutes));
+        adapter.setQuote(1e6, 2e18, uint256(PRICE) * 89 / 100, uint48(block.timestamp + 1 minutes));
         _mint(1);
         assertEq(adapter.remainingNative(), 0);
         assertFalse(adapter.ready());
         vm.expectRevert();
         _mint(1);
-        adapter.setQuote(2000e6, 1, 1 ether, uint48(block.timestamp + 1 minutes));
+        adapter.setQuote(1e6, 1, 1 ether, uint48(block.timestamp + 1 minutes));
         vm.expectRevert();
         _mint(1);
     }

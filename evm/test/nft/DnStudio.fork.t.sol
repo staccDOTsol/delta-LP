@@ -40,9 +40,9 @@ contract DnStudioForkTest is Test {
         nft = new DnPendingSeaDropEditionV2("Studio fork", "FORK", 1, address(this), adapter, INftHouseFees(ROUTER));
         nft.configure();
         adapter.setEdition(address(nft), true);
-        adapter.setQuote(2000e6, 1 ether, uint48(block.timestamp + 10 minutes));
+        adapter.setQuote(1e6, 1 ether, uint48(block.timestamp + 10 minutes));
         adapter.setPaused(false);
-        nft.setFundingQuote(2000e6, uint48(block.timestamp + 10 minutes));
+        nft.setFundingQuote(1e6, uint48(block.timestamp + 10 minutes));
         vm.deal(ALICE, 100 ether);
         vm.deal(PAYER, 100 ether);
     }
@@ -184,8 +184,8 @@ contract DnStudioForkTest is Test {
         nft.setPaused(false);
         // This captured window is historical: set time locally inside it and refresh local quotes.
         vm.warp(uint256(c.publicDrop.startTime) + 1);
-        adapter.setQuote(2000e6, 1 ether, uint48(block.timestamp + 10 minutes));
-        nft.setFundingQuote(2000e6, uint48(block.timestamp + 10 minutes));
+        adapter.setQuote(1e6, 1 ether, uint48(block.timestamp + 10 minutes));
+        nft.setFundingQuote(1e6, uint48(block.timestamp + 10 minutes));
         vm.prank(ALICE);
         SEA.mintPublic{value: c.publicDrop.mintPrice}(address(nft), OS, ALICE, 1);
         assertFunding(1);

@@ -36,7 +36,7 @@ contract NeutralVaultTest is Test {
     NeutralVault vault;
 
     function setUp() public {
-        vm.createSelectFork("robinhood", 74587543);
+        vm.createSelectFork("robinhood");
         asset = new TestUSDG();
         venue = new MockLighterL1(asset);
         controller = new MemberController(asset, venue, address(this), address(this), address(this));
